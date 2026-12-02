@@ -1,28 +1,29 @@
-use std::cmp::Ordering;
 use std::env;
-use std::path::Path;
+use std::process;
 
+mod exec;
+mod jobs;
+mod parser;
 mod shell;
+mod signals;
 
 fn main() {
     // startup directory arg
     let args: Vec<String> = env::args().collect();
-    match args.len().cmp(&2) {
-        Ordering::Greater => {
-            println!("Intended usage: ./simple_shell optional:start_dir");
+    match args.as_slice() {
+        [_] => {} // nothing needed
+        [_, dir] => {
+            if let Err(e) = env::set_current_dir(dir) {
+                eprintln!("simple-shell: {}: {}", dir, e);
+                process::exit(1);
+            }
         }
-        Ordering::Equal => {
-            let path = Path::new(args.get(1).unwrap());
-            assert!(env::set_current_dir(path).is_ok());
+        _ => {
+            eprintln!("Intended usage: ./simple-shell [start_dir]");
+            process::exit(2);
         }
-        Ordering::Less => {} // nothing needed
     }
 
     // main loop for shell
-    loop {
-        //display prompt to user
-        let input = shell::prompt_user();
-        //execute respective commands!
-        shell::exec_input(input);
-    }
+    shell::Shell::new().run();
 }
